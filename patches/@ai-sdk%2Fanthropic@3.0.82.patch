@@ -1,0 +1,48 @@
+diff --git a/dist/internal/index.js b/dist/internal/index.js
+index 3b3e54476da7eb22393bec63d89d0babc66c7968..cea8ef34226d79931b0d568e2f6a68d00e6534ca 100644
+--- a/dist/internal/index.js
++++ b/dist/internal/index.js
+@@ -2318,6 +2318,19 @@ async function convertToAnthropicMessagesPrompt({
+                         },
+                         cache_control: cacheControl
+                       });
++                    } else if (part.mediaType.startsWith("video/")) {
++                      anthropicContent.push({
++                        type: "video",
++                        source: isUrlData(part.data) ? {
++                          type: "url",
++                          url: getUrlString(part.data)
++                        } : {
++                          type: "base64",
++                          media_type: part.mediaType,
++                          data: (0, import_provider_utils14.convertToBase64)(part.data)
++                        },
++                        cache_control: cacheControl
++                      });
+                     } else if (part.mediaType === "text/plain") {
+                       const enableCitations = await shouldEnableCitations(
+                         part.providerOptions
+diff --git a/dist/internal/index.mjs b/dist/internal/index.mjs
+index fa6949e1fe51ce708aa9394f5b217c1dd373d7af..18c208bfe91778523b0dbb00c7cc1b6be212e9b0 100644
+--- a/dist/internal/index.mjs
++++ b/dist/internal/index.mjs
+@@ -2359,6 +2359,19 @@ async function convertToAnthropicMessagesPrompt({
+                         },
+                         cache_control: cacheControl
+                       });
++                    } else if (part.mediaType.startsWith("video/")) {
++                      anthropicContent.push({
++                        type: "video",
++                        source: isUrlData(part.data) ? {
++                          type: "url",
++                          url: getUrlString(part.data)
++                        } : {
++                          type: "base64",
++                          media_type: part.mediaType,
++                          data: convertToBase64(part.data)
++                        },
++                        cache_control: cacheControl
++                      });
+                     } else if (part.mediaType === "text/plain") {
+                       const enableCitations = await shouldEnableCitations(
+                         part.providerOptions

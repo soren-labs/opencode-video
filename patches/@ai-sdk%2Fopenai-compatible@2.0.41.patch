@@ -1,0 +1,50 @@
+diff --git a/dist/internal/index.js b/dist/internal/index.js
+index 0858632db778d30b303fbc9d5d46a29582d6e5b5..c34f54019e575b5d9965e0af77af04d5e5ba633b 100644
+--- a/dist/internal/index.js
++++ b/dist/internal/index.js
+@@ -121,6 +121,20 @@ function convertToOpenAICompatibleChatMessages(prompt) {
+                     ...partMetadata
+                   };
+                 }
++                if (part.mediaType.startsWith("video/")) {
++                  if (part.data instanceof URL) {
++                    throw new import_provider.UnsupportedFunctionalityError({
++                      functionality: "video file parts with URLs"
++                    });
++                  }
++                  return {
++                    type: "video_url",
++                    video_url: {
++                      url: `data:${part.mediaType};base64,${(0, import_provider_utils.convertToBase64)(part.data)}`
++                    },
++                    ...partMetadata
++                  };
++                }
+                 if (part.mediaType.startsWith("text/")) {
+                   const textContent = part.data instanceof URL ? part.data.toString() : typeof part.data === "string" ? new TextDecoder().decode(
+                     (0, import_provider_utils.convertBase64ToUint8Array)(part.data)
+diff --git a/dist/internal/index.mjs b/dist/internal/index.mjs
+index 116b2deee86bf07cf981a64c000c7a4f3e42b52e..f1070cad0c57d6a4ce56e9c1434dcaef696d131b 100644
+--- a/dist/internal/index.mjs
++++ b/dist/internal/index.mjs
+@@ -96,6 +96,20 @@ function convertToOpenAICompatibleChatMessages(prompt) {
+                     ...partMetadata
+                   };
+                 }
++                if (part.mediaType.startsWith("video/")) {
++                  if (part.data instanceof URL) {
++                    throw new UnsupportedFunctionalityError({
++                      functionality: "video file parts with URLs"
++                    });
++                  }
++                  return {
++                    type: "video_url",
++                    video_url: {
++                      url: `data:${part.mediaType};base64,${convertToBase64(part.data)}`
++                    },
++                    ...partMetadata
++                  };
++                }
+                 if (part.mediaType.startsWith("text/")) {
+                   const textContent = part.data instanceof URL ? part.data.toString() : typeof part.data === "string" ? new TextDecoder().decode(
+                     convertBase64ToUint8Array(part.data)
