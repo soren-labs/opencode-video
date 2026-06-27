@@ -28,9 +28,22 @@ export const PromptImageAttachments: Component<PromptImageAttachmentsProps> = (p
                 <Show
                   when={attachment.mime.startsWith("image/")}
                   fallback={
-                    <div class={fallbackClass}>
-                      <Icon name="folder" class="size-6 text-text-weak" />
-                    </div>
+                    <Show
+                      when={attachment.mime.startsWith("video/")}
+                      fallback={
+                        <div class={fallbackClass}>
+                          <Icon name="folder" class="size-6 text-text-weak" />
+                        </div>
+                      }
+                    >
+                      <video
+                        src={attachment.dataUrl}
+                        class={imageClass}
+                        muted
+                        playsinline
+                        onClick={() => props.onOpen(attachment)}
+                      />
+                    </Show>
                   }
                 >
                   <img

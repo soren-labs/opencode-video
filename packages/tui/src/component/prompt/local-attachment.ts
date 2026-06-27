@@ -27,9 +27,13 @@ const mimeTypes: Record<string, string> = {
   ".gif": "image/gif",
   ".jpeg": "image/jpeg",
   ".jpg": "image/jpeg",
+  ".m4v": "video/mp4",
+  ".mov": "video/quicktime",
+  ".mp4": "video/mp4",
   ".pdf": "application/pdf",
   ".png": "image/png",
   ".svg": "image/svg+xml",
+  ".webm": "video/webm",
   ".webp": "image/webp",
 }
 
@@ -41,7 +45,7 @@ export async function readLocalAttachmentWith(files: LocalFiles, path: string): 
     if (!content) return
     return { type: "text", mime, content }
   }
-  if (!mime.startsWith("image/") && mime !== "application/pdf") return
+  if (!mime.startsWith("image/") && !mime.startsWith("video/") && mime !== "application/pdf") return
   const content = await files.readBytes(path).catch(() => undefined)
   if (!content) return
   return { type: "binary", mime, content }

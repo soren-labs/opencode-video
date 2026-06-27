@@ -22,7 +22,7 @@ import { Lifecycle } from "./utils/lifecycle"
 import { ToolStream } from "./utils/tool-stream"
 
 const ADAPTER = "openai-chat"
-const IMAGE_MIMES = new Set<string>(ProviderShared.IMAGE_MIMES)
+const MEDIA_MIMES = new Set<string>([...ProviderShared.IMAGE_MIMES, ...ProviderShared.VIDEO_MIMES])
 export const DEFAULT_BASE_URL = "https://api.openai.com/v1"
 export const PATH = "/chat/completions"
 
@@ -59,6 +59,10 @@ const OpenAIChatUserContent = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("image_url"),
     image_url: Schema.Struct({ url: Schema.String }),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("video_url"),
+    video_url: Schema.Struct({ url: Schema.String }),
   }),
 ])
 
@@ -201,8 +205,9 @@ const lowerToolCall = (part: ToolCallPart): OpenAIChatAssistantToolCall => ({
 })
 
 const lowerMedia = Effect.fn("OpenAIChat.lowerMedia")(function* (part: MediaPart) {
-  const media = yield* ProviderShared.validateMedia("OpenAI Chat", part, IMAGE_MIMES)
-  return { type: "image_url" as const, image_url: { url: media.dataUrl } }
+  const media = yield* ProviderShared.validateMedia("OpenAI Chat", part, MEDIA_MIMES)
+  if (media.mime.startsWith("image/")) return { type: "image_url" as const, image_url: { url: media.dataUrl } }
+  return { type: "video_url" as const, video_url: { url: media.dataUrl } }
 })
 
 const openAICompatibleReasoningContent = (native: unknown) =>
@@ -261,7 +266,7 @@ const lowerAssistantMessage = Effect.fn("OpenAIChat.lowerAssistantMessage")(func
 
 const lowerToolMessages = Effect.fn("OpenAIChat.lowerToolMessages")(function* (message: OpenAIChatRequestMessage) {
   const messages: OpenAIChatMessage[] = []
-  const images: Array<Schema.Schema.Type<typeof OpenAIChatUserContent>> = []
+  const media: Array<Schema.Schema.Type<typeof OpenAIChatUserContent>> = []
   for (const part of message.content) {
     if (!ProviderShared.supportsContent(part, ["tool-result"]))
       return yield* ProviderShared.unsupportedContent("OpenAI Chat", "tool", ["tool-result"])
@@ -273,13 +278,13 @@ const lowerToolMessages = Effect.fn("OpenAIChat.lowerToolMessages")(function* (m
     const text = content.filter((item) => item.type === "text").map((item) => item.text)
     messages.push({ role: "tool", tool_call_id: part.id, content: text.join("\n") })
     const files = content.filter((item) => item.type === "file")
-    images.push(
+    media.push(
       ...(yield* Effect.forEach(files, (item) =>
         lowerMedia({ type: "media", mediaType: item.mime, data: item.uri, filename: item.name }),
       )),
     )
   }
-  return { messages, images }
+  return { messages, media }
 })
 
 const lowerMessage = Effect.fn("OpenAIChat.lowerMessage")(function* (message: OpenAIChatRequestMessage) {
@@ -292,16 +297,16 @@ const lowerMessages = Effect.fn("OpenAIChat.lowerMessages")(function* (request: 
   const system: OpenAIChatMessage[] =
     request.system.length === 0 ? [] : [{ role: "system", content: ProviderShared.joinText(request.system) }]
   const messages = [...system]
-  const pendingImages: Array<Schema.Schema.Type<typeof OpenAIChatUserContent>> = []
-  const flushImages = () => {
-    if (pendingImages.length === 0) return
-    messages.push({ role: "user", content: pendingImages.splice(0) })
+  const pendingMedia: Array<Schema.Schema.Type<typeof OpenAIChatUserContent>> = []
+  const flushMedia = () => {
+    if (pendingMedia.length === 0) return
+    messages.push({ role: "user", content: pendingMedia.splice(0) })
   }
   for (const message of request.messages) {
     if (message.role === "system") {
       const part = yield* ProviderShared.wrappedSystemUpdate("OpenAI Chat", message)
-      if (pendingImages.length > 0) {
-        messages.push({ role: "user", content: [...pendingImages.splice(0), { type: "text", text: part.text }] })
+      if (pendingMedia.length > 0) {
+        messages.push({ role: "user", content: [...pendingMedia.splice(0), { type: "text", text: part.text }] })
         continue
       }
       const previous = messages.at(-1)
@@ -318,13 +323,13 @@ const lowerMessages = Effect.fn("OpenAIChat.lowerMessages")(function* (request: 
     if (message.role === "tool") {
       const lowered = yield* lowerToolMessages(message)
       messages.push(...lowered.messages)
-      pendingImages.push(...lowered.images)
+      pendingMedia.push(...lowered.media)
       continue
     }
-    flushImages()
+    flushMedia()
     messages.push(...(yield* lowerMessage(message)))
   }
-  flushImages()
+  flushMedia()
   return messages
 })
 

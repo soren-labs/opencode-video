@@ -1843,6 +1843,25 @@ describe("ProviderTransform.message - empty image handling", () => {
       text: "ERROR: Image file is empty or corrupted. Please provide a valid image.",
     })
   })
+
+  test("replaces unsupported video file inputs with model-visible errors", () => {
+    const msgs = [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "What is in this video?" },
+          { type: "file", mediaType: "video/mp4", filename: "clip.mp4", data: "data:video/mp4;base64,AAECAw==" },
+        ],
+      },
+    ] as any[]
+
+    const result = ProviderTransform.message(msgs, mockModel, {}) as any[]
+
+    expect(result[0].content[1]).toEqual({
+      type: "text",
+      text: 'ERROR: Cannot read "clip.mp4" (this model does not support video input). Inform the user.',
+    })
+  })
 })
 
 describe("ProviderTransform.message - anthropic empty content filtering", () => {

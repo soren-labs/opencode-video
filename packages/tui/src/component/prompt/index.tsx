@@ -1219,12 +1219,14 @@ export function Prompt(props: PromptProps) {
     const currentOffset = input.cursorOffset
     const extmarkStart = currentOffset
     const pdf = file.mime === "application/pdf"
+    const video = file.mime.startsWith("video/")
     const count = store.prompt.parts.filter((x) => {
       if (x.type !== "file") return false
       if (pdf) return x.mime === "application/pdf"
+      if (video) return x.mime.startsWith("video/")
       return x.mime.startsWith("image/")
     }).length
-    const virtualText = pdf ? `[PDF ${count + 1}]` : `[Image ${count + 1}]`
+    const virtualText = pdf ? `[PDF ${count + 1}]` : video ? `[Video ${count + 1}]` : `[Image ${count + 1}]`
     const extmarkEnd = extmarkStart + virtualText.length
     const textToInsert = virtualText + " "
 

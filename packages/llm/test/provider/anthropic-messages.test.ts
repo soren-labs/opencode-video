@@ -759,6 +759,34 @@ describe("Anthropic Messages route", () => {
     }),
   )
 
+  it.effect("prepares user video content", () =>
+    Effect.gen(function* () {
+      const prepared = yield* LLMClient.prepare<AnthropicMessages.AnthropicMessagesBody>(
+        LLM.request({
+          id: "req_video_media",
+          model,
+          messages: [
+            Message.user([
+              { type: "text", text: "What happens in this video?" },
+              { type: "media", mediaType: "video/mp4", data: "AAECAw==" },
+            ]),
+          ],
+          cache: "none",
+        }),
+      )
+
+      expect(prepared.body.messages).toEqual([
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "What happens in this video?" },
+            { type: "video", source: { type: "base64", media_type: "video/mp4", data: "AAECAw==" } },
+          ],
+        },
+      ])
+    }),
+  )
+
   it.effect("maps ttlSeconds >= 3600 to cache_control ttl: '1h'", () =>
     Effect.gen(function* () {
       const prepared = yield* LLMClient.prepare(

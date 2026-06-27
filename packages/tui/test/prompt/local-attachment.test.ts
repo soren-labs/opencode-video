@@ -19,11 +19,16 @@ describe("prompt local attachments", () => {
     })
   })
 
-  test("reads image and PDF attachments as bytes", async () => {
+  test("reads image, video, and PDF attachments as bytes", async () => {
     const content = new Uint8Array([1, 2, 3])
     expect(await readLocalAttachmentWith(files({ mime: "application/pdf", bytes: content }), "/tmp/file.pdf")).toEqual({
       type: "binary",
       mime: "application/pdf",
+      content,
+    })
+    expect(await readLocalAttachmentWith(files({ mime: "video/mp4", bytes: content }), "/tmp/clip.mp4")).toEqual({
+      type: "binary",
+      mime: "video/mp4",
       content,
     })
   })

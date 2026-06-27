@@ -494,6 +494,111 @@ describe("session.message-v2.toModelMessage", () => {
     })
   })
 
+  test("moves video tool-result media into a separate user message", async () => {
+    const videoModel: Provider.Model = {
+      ...model,
+      id: ModelV2.ID.make("minimax/minimax-m3"),
+      providerID: ProviderV2.ID.make("minimax"),
+      api: {
+        id: "MiniMax-M3",
+        url: "https://api.minimax.test/v1",
+        npm: "@ai-sdk/openai-compatible",
+      },
+      capabilities: {
+        ...model.capabilities,
+        attachment: true,
+        input: {
+          ...model.capabilities.input,
+          video: true,
+        },
+      },
+    }
+    const userID = "m-user-video-tool"
+    const assistantID = "m-assistant-video-tool"
+    const input: SessionV1.WithParts[] = [
+      {
+        info: userInfo(userID),
+        parts: [
+          {
+            ...basePart(userID, "u1-video-tool"),
+            type: "text",
+            text: "run tool",
+          },
+        ] as SessionV1.Part[],
+      },
+      {
+        info: assistantInfo(assistantID, userID),
+        parts: [
+          {
+            ...basePart(assistantID, "a1-video-tool"),
+            type: "tool",
+            callID: "call-video-tool-1",
+            tool: "read",
+            state: {
+              status: "completed",
+              input: { filePath: "/tmp/clip.mp4" },
+              output: "Video read successfully",
+              title: "Read",
+              metadata: {},
+              time: { start: 0, end: 1 },
+              attachments: [
+                {
+                  ...basePart(assistantID, "file-video-tool-1"),
+                  type: "file",
+                  mime: "video/mp4",
+                  filename: "clip.mp4",
+                  url: "data:video/mp4;base64,AAECAw==",
+                },
+              ],
+            },
+          },
+        ] as SessionV1.Part[],
+      },
+    ]
+
+    expect(await MessageV2.toModelMessages(input, videoModel)).toStrictEqual([
+      {
+        role: "user",
+        content: [{ type: "text", text: "run tool" }],
+      },
+      {
+        role: "assistant",
+        content: [
+          {
+            type: "tool-call",
+            toolCallId: "call-video-tool-1",
+            toolName: "read",
+            input: { filePath: "/tmp/clip.mp4" },
+            providerExecuted: undefined,
+          },
+        ],
+      },
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            toolCallId: "call-video-tool-1",
+            toolName: "read",
+            output: { type: "text", value: "Video read successfully" },
+          },
+        ],
+      },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "Attached media from tool result:" },
+          {
+            type: "file",
+            mediaType: "video/mp4",
+            filename: "clip.mp4",
+            data: "data:video/mp4;base64,AAECAw==",
+          },
+        ],
+      },
+    ])
+  })
+
   test("moves bedrock pdf tool-result media into a separate user message", async () => {
     const bedrockModel: Provider.Model = {
       ...model,

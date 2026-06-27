@@ -462,6 +462,33 @@ describe("OpenAI Chat route", () => {
     }),
   )
 
+  it.effect("prepares video media as video_url input", () =>
+    Effect.gen(function* () {
+      const prepared = yield* LLMClient.prepare<OpenAIChat.OpenAIChatBody>(
+        LLM.request({
+          id: "req_video_media",
+          model,
+          messages: [
+            Message.user([
+              { type: "text", text: "What happens in this video?" },
+              { type: "media", mediaType: "video/mp4", data: "AAECAw==" },
+            ]),
+          ],
+        }),
+      )
+
+      expect(prepared.body.messages).toEqual([
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "What happens in this video?" },
+            { type: "video_url", video_url: { url: "data:video/mp4;base64,AAECAw==" } },
+          ],
+        },
+      ])
+    }),
+  )
+
   it.effect("lowers reasoning-only assistant history", () =>
     Effect.gen(function* () {
       const prepared = yield* LLMClient.prepare<OpenAIChat.OpenAIChatBody>(
