@@ -43,13 +43,16 @@
 
 ---
 
+> [!NOTE]
+> This is Soren's OpenCode fork with native video input support for video-capable models. For the minimal fork install and `opencode-go/kimi-k2.7-code` setup, see [Native Video Input Quickstart](./VIDEO_INPUT.md).
+
 ### Installation
 
 ```bash
-# YOLO
-curl -fsSL https://opencode.ai/install | bash
+# This fork
+curl -fsSL https://raw.githubusercontent.com/soren-labs/opencode-video/main/install | bash
 
-# Package managers
+# Upstream OpenCode package managers
 npm i -g opencode-ai@latest        # or bun/pnpm/yarn
 scoop install opencode             # Windows
 choco install opencode             # Windows
