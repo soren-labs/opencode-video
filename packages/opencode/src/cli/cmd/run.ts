@@ -377,12 +377,18 @@ export const RunCommand = effectCmd({
               await handle.close()
             }
           })()
-          const detected = FSUtil.mimeType(resolvedPath)
+          const detected = await FSUtil.mimeType(resolvedPath)
           const text = content?.toString("utf8")
+          const isMediaMime =
+            detected.startsWith("image/") ||
+            detected.startsWith("video/") ||
+            detected === "application/pdf"
           const mime = !args.attach
             ? isDirectory
               ? "application/x-directory"
-              : "text/plain"
+              : isMediaMime
+                ? detected
+                : "text/plain"
             : content && text !== undefined && Buffer.from(text, "utf8").equals(content)
               ? "text/plain"
               : detected

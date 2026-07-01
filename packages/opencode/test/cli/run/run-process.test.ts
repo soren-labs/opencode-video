@@ -7,6 +7,7 @@ import { describe, expect } from "bun:test"
 import { Effect } from "effect"
 import { reply } from "../../lib/llm-server"
 import { cliIt } from "../../lib/cli-process"
+import { testProviderConfig } from "../../lib/test-provider"
 
 describe("opencode run (non-interactive subprocess)", () => {
   // Happy path: prompt completes, output reaches stdout, process exits 0.
@@ -295,6 +296,48 @@ describe("opencode run (non-interactive subprocess)", () => {
         const input = JSON.stringify(yield* llm.inputs)
         expect(input).toContain(sentinel)
         expect(input).not.toContain(`file://${source}`)
+      }),
+    60_000,
+  )
+
+  cliIt.concurrent(
+    "local -f preserves video mime and sends video input",
+    ({ home, llm, opencode }) =>
+      Effect.gen(function* () {
+        const source = `${home}/clip.mp4`
+        yield* Effect.promise(() => Bun.write(source, new Uint8Array([0, 1, 2, 3, 4, 255])))
+        yield* llm.text("video received")
+
+        const config = testProviderConfig(llm.url)
+        const model = config.provider.test.models["test-model"]
+        const result = yield* opencode.run("watch the attachment", {
+          extraArgs: [`--file=${source}`, "--"],
+          env: {
+            OPENCODE_CONFIG_CONTENT: JSON.stringify({
+              ...config,
+              provider: {
+                ...config.provider,
+                test: {
+                  ...config.provider.test,
+                  models: {
+                    ...config.provider.test.models,
+                    "test-model": {
+                      ...model,
+                      attachment: true,
+                      modalities: { input: ["text", "video"], output: ["text"] },
+                    },
+                  },
+                },
+              },
+            }),
+          },
+        })
+
+        opencode.expectExit(result, 0)
+        const input = JSON.stringify(yield* llm.inputs)
+        expect(input).toContain('"type":"video_url"')
+        expect(input).toContain('"url":"data:video/mp4;base64,AAECAwT/"')
+        expect(result.stderr).not.toContain("Cannot read binary file")
       }),
     60_000,
   )

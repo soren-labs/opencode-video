@@ -1,3 +1,51 @@
+diff --git a/dist/index.js b/dist/index.js
+index a1526b396592dfab01b85d9af671921603ce7502..c7404dbf4b1565ec1fded095273ab7e6f8ee154d 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -2326,6 +2326,19 @@ async function convertToAnthropicMessagesPrompt({
+                         },
+                         cache_control: cacheControl
+                       });
++                    } else if (part.mediaType.startsWith("video/")) {
++                      anthropicContent.push({
++                        type: "video",
++                        source: isUrlData(part.data) ? {
++                          type: "url",
++                          url: getUrlString(part.data)
++                        } : {
++                          type: "base64",
++                          media_type: part.mediaType,
++                          data: (0, import_provider_utils14.convertToBase64)(part.data)
++                        },
++                        cache_control: cacheControl
++                      });
+                     } else if (part.mediaType === "text/plain") {
+                       const enableCitations = await shouldEnableCitations(
+                         part.providerOptions
+diff --git a/dist/index.mjs b/dist/index.mjs
+index f135e3de50cf9d04cd66410a7b1eb696951723c4..018a6f7c2354ce48cf55f56acb697a13ac74733f 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -2375,6 +2375,19 @@ async function convertToAnthropicMessagesPrompt({
+                         },
+                         cache_control: cacheControl
+                       });
++                    } else if (part.mediaType.startsWith("video/")) {
++                      anthropicContent.push({
++                        type: "video",
++                        source: isUrlData(part.data) ? {
++                          type: "url",
++                          url: getUrlString(part.data)
++                        } : {
++                          type: "base64",
++                          media_type: part.mediaType,
++                          data: convertToBase64(part.data)
++                        },
++                        cache_control: cacheControl
++                      });
+                     } else if (part.mediaType === "text/plain") {
+                       const enableCitations = await shouldEnableCitations(
+                         part.providerOptions
 diff --git a/dist/internal/index.js b/dist/internal/index.js
 index 3b3e54476da7eb22393bec63d89d0babc66c7968..cea8ef34226d79931b0d568e2f6a68d00e6534ca 100644
 --- a/dist/internal/index.js
